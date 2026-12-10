@@ -1,12 +1,75 @@
 
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import './StudentDashboard.css'
 
 function StudentDashboard() {
+  const navigate = useNavigate()
+
+  const [student, setStudent] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      const token = localStorage.getItem('accessToken')
+
+      if (!token) {
+        navigate('/student-login')
+        return
+      }
+
+      try {
+        const response = await fetch(
+          'http://127.0.0.1:8000/student/dashboard',
+          {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        )
+
+        const data = await response.json()
+
+        if (response.status === 401 || response.status === 403) {
+          localStorage.removeItem('accessToken')
+          navigate('/student-login')
+          return
+        }
+
+        if (!response.ok) {
+          throw new Error(data.detail || 'Unable to load dashboard.')
+        }
+
+        setStudent(data)
+      } catch (err) {
+        setError(err.message || 'Unable to connect to the server.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchDashboard()
+  }, [navigate])
+
+  const handleLogout = () => {
+    localStorage.removeItem('accessToken')
+    localStorage.removeItem('studentName')
+    localStorage.removeItem('studentEmail')
+    navigate('/')
+  }
+
+  if (loading) {
+    return <p>Loading dashboard...</p>
+  }
+
+  if (error) {
+    return <p role="alert">{error}</p>
+  }
+
   return (
     <div className="dashboard-page">
-
-      {/* Navigation Bar */}
       <nav className="dashboard-navbar">
         <h2>
           Fund<span>Track</span>
@@ -14,15 +77,13 @@ function StudentDashboard() {
 
         <div>
           <span>Student Dashboard</span>
-          <Link to="/">Logout</Link>
+          <button onClick={handleLogout}>Logout</button>
         </div>
       </nav>
 
       <main className="dashboard-content">
-
-        {/* Welcome Section */}
         <section className="welcome-section">
-          <h1>Welcome, Student!</h1>
+          <h1>Welcome, {student?.name || 'Student'}!</h1>
 
           <p>
             Manage your major projects and explore potential
@@ -30,79 +91,61 @@ function StudentDashboard() {
           </p>
         </section>
 
-        {/* Dashboard Cards */}
         <section className="dashboard-cards">
-
-          {/* Submit Project */}
           <div className="dashboard-card">
             <h3>Submit New Project</h3>
-
             <p>
               Submit your major project details for funding
               eligibility assessment.
             </p>
-
-            <Link
-              to="/project-submission"
-              className="dashboard-button"
-            >
+            <Link to="/project-submission" className="dashboard-button">
               Submit Project
             </Link>
           </div>
 
-          {/* My Projects */}
           <div className="dashboard-card">
             <h3>My Project Submissions</h3>
-
             <p>
               View and manage your previously submitted projects.
             </p>
-
-            <Link
-              to="/my-projects"
-              className="dashboard-button"
-            >
+            <Link to="/my-projects" className="dashboard-button">
               View Projects
             </Link>
           </div>
 
-          {/* Funding Eligibility */}
           <div className="dashboard-card">
             <h3>Funding Eligibility Status</h3>
-
             <p>
               Check your project assessment results and
               matching percentage.
             </p>
-
-            <Link
-              to="/funding-eligibility"
-              className="dashboard-button"
-            >
+            <Link to="/funding-eligibility" className="dashboard-button">
               View Status
             </Link>
           </div>
 
-          {/* Student Profile */}
           <div className="dashboard-card">
-            <h3>My Profile</h3>
-
+            <h3>Assessment History</h3>
             <p>
-              View and manage your student account details.
+              View your previous funding eligibility assessments
+              and their detailed results.
             </p>
-
-            <Link
-              to="/student-profile"
-              className="dashboard-button"
-            >
-              View Profile
+            <Link to="/assessment-history" className="dashboard-button">
+              View History
             </Link>
           </div>
 
+          <div className="dashboard-card">
+            <h3>My Profile</h3>
+            <p>
+              View and manage your student account details.
+            </p>
+            <Link to="/student-profile" className="dashboard-button">
+              View Profile
+            </Link>
+          </div>
         </section>
-
       </main>
-
     </div>
   )
 }

@@ -7,6 +7,7 @@ function ProjectSubmission() {
 
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Restore saved draft when the page opens
   useEffect(() => {
@@ -61,15 +62,89 @@ function ProjectSubmission() {
     setMessageType('success')
   }
 
-  // Submit project
-  const handleSubmit = (event) => {
+  // Submit project to backend
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
-    setMessage(
-      'Form validation successful! Backend integration is required to submit and save your project.'
-    )
+    const token = localStorage.getItem('accessToken')
 
-    setMessageType('success')
+    if (!token) {
+      setMessage('Please log in before submitting your project.')
+      setMessageType('error')
+      return
+    }
+
+    const formData = new FormData(formRef.current)
+
+    // Send each project detail separately to the backend
+    const requestData = {
+      project_title: formData.get('projectTitle'),
+      problem_statement: formData.get('problemStatement'),
+      project_description: formData.get('projectDescription'),
+
+      domain: formData.get('projectDomain'),
+      technologies: formData.get('technologiesUsed'),
+
+      // Additional project information
+      proposed_solution: formData.get('proposedSolution'),
+      innovation: formData.get('innovation'),
+      expected_outcome: formData.get('expectedOutcome'),
+      academic_year: formData.get('academicYear'),
+      project_type: formData.get('projectType'),
+      team_members: Number(formData.get('teamMembers')),
+
+      // Project guide information
+      guide_name: formData.get('guideName'),
+      guide_email: formData.get('guideEmail'),
+      guide_department: formData.get('guideDepartment'),
+    }
+
+    try {
+      setIsSubmitting(true)
+      setMessage('')
+
+      const response = await fetch(
+        'http://127.0.0.1:8000/student-projects/submit',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(requestData),
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === 'string'
+            ? data.detail
+            : JSON.stringify(
+                data.detail || 'Project submission failed.'
+              )
+        )
+      }
+
+      setMessage('Project submitted successfully!')
+      setMessageType('success')
+
+      // Remove saved draft after successful submission
+      localStorage.removeItem('fundtrack_project_draft')
+
+      // Clear the form
+      formRef.current.reset()
+
+    } catch (error) {
+      setMessage(
+        error.message || 'Unable to submit project. Please try again.'
+      )
+      setMessageType('error')
+
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   // Save draft
@@ -92,6 +167,7 @@ function ProjectSubmission() {
 
       setMessage('Project draft saved successfully!')
       setMessageType('success')
+
     } catch (error) {
       setMessage('Unable to save draft in this browser.')
       setMessageType('error')
@@ -141,7 +217,11 @@ function ProjectSubmission() {
 
           <div className="submission-form-group">
             <label>Project Domain</label>
-            <select name="projectDomain" required defaultValue="">
+            <select
+              name="projectDomain"
+              required
+              defaultValue=""
+            >
               <option value="" disabled>
                 Select project domain
               </option>
@@ -159,7 +239,11 @@ function ProjectSubmission() {
 
           <div className="submission-form-group">
             <label>Academic Year</label>
-            <select name="academicYear" required defaultValue="">
+            <select
+              name="academicYear"
+              required
+              defaultValue=""
+            >
               <option value="" disabled>
                 Select academic year
               </option>
@@ -239,7 +323,11 @@ function ProjectSubmission() {
 
           <div className="submission-form-group">
             <label>Project Type</label>
-            <select name="projectType" required defaultValue="">
+            <select
+              name="projectType"
+              required
+              defaultValue=""
+            >
               <option value="" disabled>
                 Select project type
               </option>
@@ -342,8 +430,9 @@ function ProjectSubmission() {
             <button
               type="submit"
               className="submission-submit"
+              disabled={isSubmitting}
             >
-              Submit Project
+              {isSubmitting ? 'Submitting...' : 'Submit Project'}
             </button>
 
           </div>

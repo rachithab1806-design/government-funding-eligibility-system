@@ -9,25 +9,52 @@ function StudentLogin() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleLogin = (event) => {
+  const handleLogin = async (event) => {
     event.preventDefault()
+    setMessage('')
+    setLoading(true)
 
-    const registeredEmail = localStorage.getItem('studentEmail')
+    try {
+      const response = await fetch('http://127.0.0.1:8000/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          password: password,
+        }),
+      })
 
-    if (!registeredEmail) {
-      setMessage('No registered student found. Please register first.')
-      return
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === 'string'
+            ? data.detail
+            : 'Login failed. Please check your credentials.'
+        )
+      }
+
+      if (data.user.role !== 'student') {
+        throw new Error('This account is not registered as a student.')
+      }
+
+      // Save authentication details
+      localStorage.setItem('accessToken', data.access_token)
+      localStorage.setItem('studentName', data.user.full_name)
+      localStorage.setItem('studentEmail', data.user.email)
+
+      setMessage('Login successful!')
+
+      navigate('/student-dashboard')
+    } catch (error) {
+      setMessage(error.message || 'Unable to connect to the server.')
+    } finally {
+      setLoading(false)
     }
-
-    if (email.trim().toLowerCase() !== registeredEmail.toLowerCase()) {
-      setMessage('Email address does not match the registered account.')
-      return
-    }
-
-    setMessage(
-      'Profile found, but password authentication requires backend integration.'
-    )
   }
 
   return (
@@ -66,8 +93,12 @@ function StudentLogin() {
             </p>
           )}
 
-          <button type="submit" className="login-submit">
-            Login
+          <button
+            type="submit"
+            className="login-submit"
+            disabled={loading}
+          >
+            {loading ? 'Logging in...' : 'Login'}
           </button>
         </form>
 

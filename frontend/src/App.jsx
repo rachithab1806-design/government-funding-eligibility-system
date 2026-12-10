@@ -5,10 +5,12 @@ import StudentLogin from './pages/StudentLogin'
 import LecturerLogin from './pages/LecturerLogin'
 import StudentRegister from './pages/StudentRegister'
 import StudentDashboard from './pages/StudentDashboard'
+import LecturerDashboard from './pages/LecturerDashboard'
 import ProjectSubmission from './pages/ProjectSubmission'
 import MyProjects from './pages/MyProjects'
 import StudentProfile from './pages/StudentProfile'
 import FundingEligibility from './pages/FundingEligibility'
+import AssessmentHistory from './pages/AssessmentHistory'
 
 import './App.css'
 
@@ -161,6 +163,12 @@ function App() {
         element={<StudentDashboard />}
       />
 
+      {/* Lecturer Dashboard */}
+      <Route
+        path="/lecturer-dashboard"
+        element={<LecturerDashboard />}
+      />
+
       {/* Project Submission */}
       <Route
         path="/project-submission"
@@ -183,6 +191,12 @@ function App() {
       <Route
         path="/funding-eligibility"
         element={<FundingEligibility />}
+      />
+
+      {/* Assessment History */}
+      <Route
+        path="/assessment-history"
+        element={<AssessmentHistory />}
       />
 
     </Routes>

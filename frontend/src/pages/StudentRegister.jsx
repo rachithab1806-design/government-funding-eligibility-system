@@ -16,6 +16,7 @@ function StudentRegister() {
 
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -26,7 +27,7 @@ function StudentRegister() {
     }))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
     setMessage('')
@@ -37,59 +38,60 @@ function StudentRegister() {
       return
     }
 
-    if (formData.password.length < 6) {
-      setError('Password must contain at least 6 characters.')
+    if (formData.password.length < 8) {
+      setError('Password must contain at least 8 characters.')
       return
     }
 
-    // Save student profile information
-    const studentProfile = {
-      fullName: formData.fullName,
-      studentId: formData.studentId,
-      email: formData.email,
-      department: formData.department,
-      semester: formData.semester,
+    setLoading(true)
+
+    try {
+      const response = await fetch('http://127.0.0.1:8000/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          full_name: formData.fullName,
+          email: formData.email,
+          password: formData.password,
+          role: 'student',
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === 'string'
+            ? data.detail
+            : 'Registration failed. Please check your details.'
+        )
+      }
+
+      // Save additional student details locally.
+      localStorage.setItem('studentName', data.full_name)
+      localStorage.setItem('studentId', formData.studentId)
+      localStorage.setItem('studentEmail', data.email)
+      localStorage.setItem('studentDepartment', formData.department)
+      localStorage.setItem('studentSemester', formData.semester)
+
+      setMessage('Registration successful! Your account has been created.')
+
+      setFormData({
+        fullName: '',
+        studentId: '',
+        email: '',
+        department: '',
+        semester: '',
+        password: '',
+        confirmPassword: '',
+      })
+    } catch (err) {
+      setError(err.message || 'Unable to connect to the server.')
+    } finally {
+      setLoading(false)
     }
-
-    localStorage.setItem(
-      'studentName',
-      studentProfile.fullName
-    )
-
-    localStorage.setItem(
-      'studentId',
-      studentProfile.studentId
-    )
-
-    localStorage.setItem(
-      'studentEmail',
-      studentProfile.email
-    )
-
-    localStorage.setItem(
-      'studentDepartment',
-      studentProfile.department
-    )
-
-    localStorage.setItem(
-      'studentSemester',
-      studentProfile.semester
-    )
-
-    // Do not store passwords in localStorage.
-    setMessage(
-      'Registration details saved successfully! You can now view your profile.'
-    )
-
-    setFormData({
-      fullName: '',
-      studentId: '',
-      email: '',
-      department: '',
-      semester: '',
-      password: '',
-      confirmPassword: '',
-    })
   }
 
   return (
@@ -200,7 +202,7 @@ function StudentRegister() {
               placeholder="Create a password"
               value={formData.password}
               onChange={handleChange}
-              minLength="6"
+              minLength="8"
               required
             />
           </div>
@@ -217,8 +219,12 @@ function StudentRegister() {
             />
           </div>
 
-          <button type="submit" className="register-submit">
-            Create Account
+          <button
+            type="submit"
+            className="register-submit"
+            disabled={loading}
+          >
+            {loading ? 'Creating Account...' : 'Create Account'}
           </button>
 
         </form>

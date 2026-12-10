@@ -33,10 +33,36 @@ class StudentProject(Base):
 
     technologies = Column(Text, nullable=True)
 
+    # Additional project information
+    proposed_solution = Column(Text, nullable=True)
+
+    innovation = Column(Text, nullable=True)
+
+    expected_outcome = Column(Text, nullable=True)
+
+    academic_year = Column(String(20), nullable=True)
+
+    project_type = Column(String(100), nullable=True)
+
+    team_members = Column(Integer, nullable=True)
+
+    # Project guide information
+    guide_name = Column(String(255), nullable=True)
+
+    guide_email = Column(String(255), nullable=True)
+
+    guide_department = Column(String(150), nullable=True)
+
+    # Project review information
     status = Column(
         String(30),
         nullable=False,
         default="submitted",
+    )
+
+    lecturer_remarks = Column(
+        Text,
+        nullable=True,
     )
 
     submitted_at = Column(
@@ -47,6 +73,6 @@ class StudentProject(Base):
 
     def __repr__(self):
         return (
-            f"<StudentProject(id={self.id}, "
-            f"title={self.project_title})>"
+            f"&lt;StudentProject(id={self.id}, "
+            f"title={self.project_title})&gt;"
         )

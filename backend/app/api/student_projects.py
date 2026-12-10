@@ -36,11 +36,26 @@ def submit_student_project(
 
     new_project = StudentProject(
         student_id=current_user.id,
+
         project_title=project_data.project_title,
         problem_statement=project_data.problem_statement,
         project_description=project_data.project_description,
+
         domain=project_data.domain,
         technologies=project_data.technologies,
+
+        # Additional project information
+        proposed_solution=project_data.proposed_solution,
+        innovation=project_data.innovation,
+        expected_outcome=project_data.expected_outcome,
+        academic_year=project_data.academic_year,
+        project_type=project_data.project_type,
+        team_members=project_data.team_members,
+
+        # Project guide information
+        guide_name=project_data.guide_name,
+        guide_email=project_data.guide_email,
+        guide_department=project_data.guide_department,
     )
 
     db.add(new_project)
